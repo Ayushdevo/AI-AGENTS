@@ -73,6 +73,7 @@ export default function AIAgentBuilder() {
     setActiveAgent(agent);
     setChatMessages([{
       role: 'assistant',
+      localOnly: true,
       content: `Hello! I'm ${agent.name}, your ${agent.role}. ${agent.personality ? agent.personality + ' ' : ''}How can I help you today?`
     }]);
   };
@@ -111,7 +112,7 @@ Stay in character and be helpful while following these guidelines.`;
           model: 'claude-sonnet-4-20250514',
           max_tokens: 1000,
           system: systemPrompt,
-          messages: updatedMessages.map(msg => ({
+          messages: updatedMessages.filter(msg => !msg.localOnly).map(msg => ({
             role: msg.role,
             content: msg.content
           }))
