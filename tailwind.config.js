@@ -3,7 +3,7 @@ export default {
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
-    "./Ai-Agent.js",
+    "./Ai-Agent.jsx",
   ],
   theme: {
     extend: {},
