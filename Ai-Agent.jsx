@@ -39,14 +39,14 @@ export default function AIAgentBuilder() {
     }
 
     const newAgent = {
-      id: Date.now(),
+      id: crypto.randomUUID(),
       ...agentForm,
       name,
       role,
       createdAt: new Date().toISOString()
     };
 
-    setAgents([...agents, newAgent]);
+    setAgents(current => [...current, newAgent]);
     setAgentForm({
       name: '',
       role: '',
@@ -59,7 +59,7 @@ export default function AIAgentBuilder() {
   };
 
   const deleteAgent = (id) => {
-    setAgents(agents.filter(a => a.id !== id));
+    setAgents(current => current.filter(a => a.id !== id));
     if (activeAgent?.id === id) {
       resetChatRequest();
       setActiveAgent(null);
