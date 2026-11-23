@@ -80,6 +80,11 @@ export default function AIAgentBuilder() {
 
   const sendMessage = async () => {
     if (!activeAgent || !inputMessage.trim() || activeRequest.current) return;
+    const apiKey = import.meta.env.VITE_ANTHROPIC_API_KEY?.trim();
+    if (!apiKey) {
+      setChatError('Set VITE_ANTHROPIC_API_KEY in the development environment to chat.');
+      return;
+    }
     const request = new AbortController();
     activeRequest.current = request;
 
@@ -105,7 +110,7 @@ Stay in character and be helpful while following these guidelines.`;
         signal: request.signal,
         headers: {
           'Content-Type': 'application/json',
-          'x-api-key': import.meta.env.VITE_ANTHROPIC_API_KEY || '',
+          'x-api-key': apiKey,
           'anthropic-version': '2023-06-01',
         },
         body: JSON.stringify({
