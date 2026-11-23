@@ -94,6 +94,7 @@ export default function AIAgentBuilder() {
     setInputMessage('');
     setChatError('');
     setIsLoading(true);
+    const timeout = setTimeout(() => request.abort('timeout'), 30_000);
 
     try {
       // Build system prompt from agent configuration
@@ -135,15 +136,19 @@ Stay in character and be helpful while following these guidelines.`;
       if (!reply) throw new Error('Chat response is missing text');
       setChatMessages([...updatedMessages, { role: 'assistant', content: reply }]);
     } catch (error) {
-      if (request.signal.aborted) return;
-      console.error('Error calling API:', error);
+      const timedOut = request.signal.reason === 'timeout';
+      if (activeRequest.current !== request || (request.signal.aborted && !timedOut)) return;
+      if (!timedOut) console.error('Error calling API:', error);
       setChatMessages(chatMessages);
       setInputMessage(draft => draft || inputMessage);
-      setChatError('Could not get a reply. Try sending your message again.');
+      setChatError(timedOut
+        ? 'The request timed out. Try sending your message again.'
+        : 'Could not get a reply. Try sending your message again.');
     } finally {
+      clearTimeout(timeout);
       if (activeRequest.current === request) {
         activeRequest.current = null;
-        if (!request.signal.aborted) setIsLoading(false);
+        setIsLoading(false);
       }
     }
   };
