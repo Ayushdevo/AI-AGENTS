@@ -34,7 +34,7 @@ app.post('/api/chat', async (req, res) => {
         model: process.env.ANTHROPIC_MODEL?.trim() || 'claude-sonnet-4-6',
         max_tokens: 1000,
         system,
-        messages,
+        messages: messages.map(({ role, content }) => ({ role, content })),
       }),
     });
     if (!response.ok) return res.status(502).json({ error: 'Chat provider rejected the request.' });

@@ -21,13 +21,13 @@ test('chat proxy validates input and keeps provider credentials server-side', as
       upstream = options;
       return { ok: true, json: async () => ({ content: [{ type: 'text', text: 'Hello!' }] }) };
     };
-    const response = await post({ system: 'be useful', messages: [{ role: 'user', content: 'hello' }] });
+    const response = await post({ system: 'be useful', messages: [{ role: 'user', content: 'hello', injected: 'ignored' }] });
     assert.equal(response.status, 200);
     const result = await response.json();
     assert.deepEqual(result, { content: [{ type: 'text', text: 'Hello!' }] });
     assert.ok(!JSON.stringify(result).includes('test-secret-only-on-server'));
     assert.equal(upstream.headers['x-api-key'], 'test-secret-only-on-server');
-    assert.equal(JSON.parse(upstream.body).messages[0].content, 'hello');
+    assert.deepEqual(JSON.parse(upstream.body).messages, [{ role: 'user', content: 'hello' }]);
     app.locals.providerFetch = async () => ({ ok: false });
     const rejected = await post({ system: '', messages: [{ role: 'user', content: 'hello' }] });
     assert.equal(rejected.status, 502);
