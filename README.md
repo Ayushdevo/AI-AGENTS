@@ -9,17 +9,23 @@ A React application for building and chatting with custom AI agents using Anthro
 npm install
 ```
 
-2. Create a `.env` file in the root directory and add your Anthropic API key:
+2. Copy `.env.example` to `.env` and set your Anthropic API key:
 ```
-VITE_ANTHROPIC_API_KEY=your_api_key_here
+ANTHROPIC_API_KEY=your_api_key_here
 ```
 
-3. Start the development server:
+3. Start the API server in one terminal, and Vite in another:
+```bash
+npm run api
+```
 ```bash
 npm run dev
 ```
 
-The application will be available at `http://localhost:5173`
+The application will be available at `http://localhost:5173`. For production,
+run `npm run build` and `npm start`; set `ANTHROPIC_API_KEY` in the server's
+environment. Never use the `VITE_` prefix for a secret: Vite copies those
+values into the public browser bundle. The API server keeps the key on the server.
 
 ## Features
 

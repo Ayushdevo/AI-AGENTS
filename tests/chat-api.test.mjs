@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { app } from '../server.mjs';
+
+test('chat proxy validates input and keeps provider credentials server-side', async () => {
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  const url = `http://127.0.0.1:${server.address().port}/api/chat`;
+  const previousKey = process.env.ANTHROPIC_API_KEY;
+  const previousFetch = app.locals.providerFetch;
+  const post = body => fetch(url, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  try {
+    delete process.env.ANTHROPIC_API_KEY;
+    assert.equal((await post({ system: 'help', messages: [{ role: 'user', content: 'hello' }] })).status, 503);
+    process.env.ANTHROPIC_API_KEY = 'test-secret-only-on-server';
+    assert.equal((await post({ system: 'help', messages: [{ role: 'system', content: 'bad' }] })).status, 400);
+    let upstream;
+    app.locals.providerFetch = async (_url, options) => {
+      upstream = options;
+      return { ok: true, json: async () => ({ content: [{ type: 'text', text: 'Hello!' }] }) };
+    };
+    const response = await post({ system: 'be useful', messages: [{ role: 'user', content: 'hello' }] });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.deepEqual(result, { content: [{ type: 'text', text: 'Hello!' }] });
+    assert.ok(!JSON.stringify(result).includes('test-secret-only-on-server'));
+    assert.equal(upstream.headers['x-api-key'], 'test-secret-only-on-server');
+    assert.equal(JSON.parse(upstream.body).messages[0].content, 'hello');
+    app.locals.providerFetch = async () => ({ ok: false });
+    const rejected = await post({ system: '', messages: [{ role: 'user', content: 'hello' }] });
+    assert.equal(rejected.status, 502);
+    assert.ok(!JSON.stringify(await rejected.json()).includes('test-secret-only-on-server'));
+  } finally {
+    app.locals.providerFetch = previousFetch;
+    if (previousKey === undefined) delete process.env.ANTHROPIC_API_KEY;
+    else process.env.ANTHROPIC_API_KEY = previousKey;
+    await new Promise(resolve => server.close(resolve));
+  }
+});
