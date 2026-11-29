@@ -26,6 +26,8 @@ The application will be available at `http://localhost:5173`. For production,
 run `npm run build` and `npm start`; set `ANTHROPIC_API_KEY` in the server's
 environment. Never use the `VITE_` prefix for a secret: Vite copies those
 values into the public browser bundle. The API server keeps the key on the server.
+The chat route limits each client address to 20 requests per minute per server
+process to reduce accidental API spending on public deployments.
 
 ## Features
 

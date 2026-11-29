@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { app } from '../server.mjs';
+import { app, createLimiter } from '../server.mjs';
+
+test('rate limit allows a fresh window but blocks bursts from one address', () => {
+  const allowed = createLimiter(2, 60_000);
+  assert.equal(allowed('person-a', 1000), true);
+  assert.equal(allowed('person-a', 1001), true);
+  assert.equal(allowed('person-a', 1002), false);
+  assert.equal(allowed('person-b', 1002), true);
+  assert.equal(allowed('person-a', 61_000), true);
+});
 
 test('chat proxy validates input and keeps provider credentials server-side', async () => {
   const server = app.listen(0, '127.0.0.1');

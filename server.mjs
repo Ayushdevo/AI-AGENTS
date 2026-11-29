@@ -6,6 +6,28 @@ import { fileURLToPath } from 'node:url';
 export const app = express();
 app.use(express.json({ limit: '64kb' }));
 
+export function createLimiter(limit, windowMs) {
+  const windows = new Map();
+  return (address, now = Date.now()) => {
+    const previous = windows.get(address);
+    if (!previous || now >= previous.resetAt) {
+      if (windows.size >= 4096) {
+        for (const [key, entry] of windows) {
+          if (now >= entry.resetAt) windows.delete(key);
+        }
+      }
+      if (windows.size >= 4096 && !windows.has(address)) return false;
+      windows.set(address, { count: 1, resetAt: now + windowMs });
+      return true;
+    }
+    if (previous.count >= limit) return false;
+    previous.count += 1;
+    return true;
+  };
+}
+
+const allowChat = createLimiter(20, 60_000);
+
 app.post('/api/chat', async (req, res) => {
   const key = process.env.ANTHROPIC_API_KEY?.trim();
   if (!key) return res.status(503).json({ error: 'Chat server is not configured.' });
@@ -20,6 +42,7 @@ app.post('/api/chat', async (req, res) => {
         message.content.trim().length > 0 && message.content.length <= 8000)) {
     return res.status(400).json({ error: 'Invalid chat history.' });
   }
+  if (!allowChat(req.ip)) return res.status(429).json({ error: 'Too many chat requests. Try again shortly.' });
 
   try {
     const response = await app.locals.providerFetch('https://api.anthropic.com/v1/messages', {
