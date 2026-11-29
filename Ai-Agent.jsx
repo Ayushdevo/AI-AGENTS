@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Bot, Plus, Trash2, MessageSquare, Settings, Send, Sparkles, X } from 'lucide-react';
+import { chatFailureMessage } from './src/chat-errors';
 
 export default function AIAgentBuilder() {
   const [agents, setAgents] = useState([]);
@@ -116,7 +117,7 @@ Stay in character and be helpful while following these guidelines.`;
         })
       });
 
-      if (!response.ok) throw new Error(`Chat request failed (${response.status})`);
+      if (!response.ok) throw new Error(chatFailureMessage(response.status));
       const data = await response.json();
       if (request.signal.aborted) return;
       
@@ -134,7 +135,7 @@ Stay in character and be helpful while following these guidelines.`;
       setInputMessage(draft => draft || inputMessage);
       setChatError(timedOut
         ? 'The request timed out. Try sending your message again.'
-        : 'Could not get a reply. Try sending your message again.');
+        : error instanceof Error ? error.message : chatFailureMessage());
     } finally {
       clearTimeout(timeout);
       if (activeRequest.current === request) {
