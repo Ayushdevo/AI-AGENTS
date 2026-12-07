@@ -21,6 +21,8 @@ test('chat proxy validates input and keeps provider credentials server-side', as
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
   try {
+    const unsupported = await fetch(url, { method: 'POST', body: 'hello' });
+    assert.equal(unsupported.status, 415);
     delete process.env.ANTHROPIC_API_KEY;
     assert.equal((await post({ system: 'help', messages: [{ role: 'user', content: 'hello' }] })).status, 503);
     process.env.ANTHROPIC_API_KEY = 'test-secret-only-on-server';

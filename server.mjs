@@ -29,6 +29,9 @@ export function createLimiter(limit, windowMs) {
 const allowChat = createLimiter(20, 60_000);
 
 app.post('/api/chat', async (req, res) => {
+  if (!req.is('application/json')) {
+    return res.status(415).json({ error: 'Content-Type must be application/json.' });
+  }
   const key = process.env.ANTHROPIC_API_KEY?.trim();
   if (!key) return res.status(503).json({ error: 'Chat server is not configured.' });
 
