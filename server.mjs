@@ -76,7 +76,10 @@ app.post('/api/chat', async (req, res) => {
       : '';
     if (!reply) return res.status(502).json({ error: 'Chat provider returned no text.' });
     return res.json({ content: [{ type: 'text', text: reply }] });
-  } catch {
+  } catch (error) {
+    if (error?.name === 'TimeoutError') {
+      return res.status(504).json({ error: 'Chat provider timed out.' });
+    }
     return res.status(502).json({ error: 'Chat provider is unavailable.' });
   }
 });

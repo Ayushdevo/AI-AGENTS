@@ -43,6 +43,8 @@ test('chat proxy validates input and keeps provider credentials server-side', as
     const busy = await post({ system: '', messages: [{ role: 'user', content: 'hello' }] });
     assert.equal(busy.status, 429);
     assert.equal(busy.headers.get('retry-after'), '12');
+    app.locals.providerFetch = async () => { throw new DOMException('deadline', 'TimeoutError'); };
+    assert.equal((await post({ system: '', messages: [{ role: 'user', content: 'hello' }] })).status, 504);
     app.locals.providerFetch = async () => ({ ok: false });
     const rejected = await post({ system: '', messages: [{ role: 'user', content: 'hello' }] });
     assert.equal(rejected.status, 502);
