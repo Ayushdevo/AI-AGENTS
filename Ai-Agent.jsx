@@ -344,7 +344,7 @@ Stay in character and be helpful while following these guidelines.`;
                   <p className="text-sm opacity-90">{activeAgent.role}</p>
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+                <div role="log" aria-label="Conversation" aria-live="polite" className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
                   {chatMessages.map((msg, idx) => (
                     <div
                       key={idx}
@@ -365,7 +365,8 @@ Stay in character and be helpful while following these guidelines.`;
                   {isLoading && (
                     <div className="flex justify-start">
                       <div className="bg-white/10 text-white p-4 rounded-2xl border border-white/20">
-                        <div className="flex gap-2">
+                        <div role="status" className="flex gap-2">
+                          <span className="sr-only">Waiting for a reply</span>
                           <div className="w-2 h-2 bg-white/60 rounded-full animate-bounce"></div>
                           <div className="w-2 h-2 bg-white/60 rounded-full animate-bounce" style={{animationDelay: '0.1s'}}></div>
                           <div className="w-2 h-2 bg-white/60 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
