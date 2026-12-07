@@ -22,6 +22,7 @@ export default function AIAgentBuilder() {
   };
 
   // Agent builder form state
+  const builderButton = useRef(null);
   const [agentForm, setAgentForm] = useState({
     name: '',
     role: '',
@@ -57,6 +58,7 @@ export default function AIAgentBuilder() {
       temperature: 0.7
     });
     setShowBuilder(false);
+    builderButton.current?.focus();
   };
 
   const deleteAgent = (id) => {
@@ -169,6 +171,8 @@ Stay in character and be helpful while following these guidelines.`;
                 </div>
               </div>
               <button
+                ref={builderButton}
+                aria-expanded={showBuilder}
                 onClick={() => setShowBuilder(!showBuilder)}
                 className="flex items-center gap-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-5 py-3 rounded-xl font-medium hover:from-purple-700 hover:to-indigo-700 transition-all shadow-lg hover:shadow-xl transform hover:scale-105"
               >
@@ -190,7 +194,8 @@ Stay in character and be helpful while following these guidelines.`;
                   Configure Agent
                 </h2>
                 <button
-                  onClick={() => setShowBuilder(false)}
+                  aria-label="Close agent settings"
+                  onClick={() => { setShowBuilder(false); builderButton.current?.focus(); }}
                   className="text-white/70 hover:text-white transition"
                 >
                   <X className="w-5 h-5" />
@@ -202,7 +207,7 @@ Stay in character and be helpful while following these guidelines.`;
                   <label htmlFor="agent-name" className="block text-sm font-medium text-white/90 mb-2">Name *</label>
                   <input
                     type="text"
-                    id="agent-name" required
+                    id="agent-name" autoFocus required
                     value={agentForm.name}
                     onChange={(e) => setAgentForm({...agentForm, name: e.target.value})}
                     placeholder="e.g., Sarah"
