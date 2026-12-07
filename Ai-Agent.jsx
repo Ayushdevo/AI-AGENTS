@@ -41,6 +41,13 @@ export default function AIAgentBuilder() {
       return;
     }
 
+    const promptSize = [name, role, agentForm.personality, agentForm.expertise, agentForm.instructions]
+      .reduce((size, field) => size + field.length, 0);
+    if (promptSize > 7800) {
+      alert('Shorten the agent configuration to 7,800 characters in total.');
+      return;
+    }
+
     const newAgent = {
       id: crypto.randomUUID(),
       ...agentForm,
