@@ -63,6 +63,11 @@ app.post('/api/chat', async (req, res) => {
         messages: messages.map(({ role, content }) => ({ role, content })),
       }),
     });
+    if (response.status === 429) {
+      const retryAfter = response.headers.get('retry-after');
+      if (retryAfter) res.set('Retry-After', retryAfter);
+      return res.status(429).json({ error: 'Chat provider is busy. Try again later.' });
+    }
     if (!response.ok) return res.status(502).json({ error: 'Chat provider rejected the request.' });
     const payload = await response.json();
     const reply = Array.isArray(payload?.content)
