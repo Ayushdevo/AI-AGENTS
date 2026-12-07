@@ -377,6 +377,8 @@ Stay in character and be helpful while following these guidelines.`;
                   <div className="flex gap-3">
                     <input
                       type="text"
+                      aria-label="Message"
+                      maxLength={8000}
                       value={inputMessage}
                       onChange={(e) => setInputMessage(e.target.value)}
                       onKeyDown={(e) => {

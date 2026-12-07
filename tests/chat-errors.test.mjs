@@ -7,3 +7,7 @@ test('chat errors distinguish missing server configuration and rate limits', () 
   assert.match(chatFailureMessage(429), /Wait a minute/);
   assert.match(chatFailureMessage(502), /Try sending your message again/);
 });
+
+test('oversized requests explain how to recover', () => {
+  assert.match(chatFailureMessage(413), /Shorten your message/);
+});
