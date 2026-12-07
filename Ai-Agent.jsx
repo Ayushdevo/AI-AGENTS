@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Bot, Plus, Trash2, MessageSquare, Settings, Send, Sparkles, X } from 'lucide-react';
+import { chatPayload } from './src/chat-history';
 import { chatFailureMessage } from './src/chat-errors';
 
 export default function AIAgentBuilder() {
@@ -110,13 +111,7 @@ Stay in character and be helpful while following these guidelines.`;
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          system: systemPrompt,
-          messages: updatedMessages.filter(msg => !msg.localOnly).map(msg => ({
-            role: msg.role,
-            content: msg.content
-          }))
-        })
+        body: JSON.stringify(chatPayload(systemPrompt, updatedMessages))
       });
 
       if (!response.ok) throw new Error(chatFailureMessage(response.status));
