@@ -197,11 +197,12 @@ Stay in character and be helpful while following these guidelines.`;
                 </button>
               </div>
               
-              <div className="space-y-4">
+              <form className="space-y-4" onSubmit={event => { event.preventDefault(); createAgent(); }}>
                 <div>
-                  <label className="block text-sm font-medium text-white/90 mb-2">Name *</label>
+                  <label htmlFor="agent-name" className="block text-sm font-medium text-white/90 mb-2">Name *</label>
                   <input
                     type="text"
+                    id="agent-name" required
                     value={agentForm.name}
                     onChange={(e) => setAgentForm({...agentForm, name: e.target.value})}
                     placeholder="e.g., Sarah"
@@ -210,9 +211,10 @@ Stay in character and be helpful while following these guidelines.`;
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-white/90 mb-2">Role *</label>
+                  <label htmlFor="agent-role" className="block text-sm font-medium text-white/90 mb-2">Role *</label>
                   <input
                     type="text"
+                    id="agent-role" required
                     value={agentForm.role}
                     onChange={(e) => setAgentForm({...agentForm, role: e.target.value})}
                     placeholder="e.g., Marketing Strategist"
@@ -221,8 +223,9 @@ Stay in character and be helpful while following these guidelines.`;
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-white/90 mb-2">Personality</label>
+                  <label htmlFor="agent-personality" className="block text-sm font-medium text-white/90 mb-2">Personality</label>
                   <textarea
+                    id="agent-personality"
                     value={agentForm.personality}
                     onChange={(e) => setAgentForm({...agentForm, personality: e.target.value})}
                     placeholder="e.g., Friendly, enthusiastic, creative"
@@ -232,8 +235,9 @@ Stay in character and be helpful while following these guidelines.`;
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-white/90 mb-2">Expertise</label>
+                  <label htmlFor="agent-expertise" className="block text-sm font-medium text-white/90 mb-2">Expertise</label>
                   <textarea
+                    id="agent-expertise"
                     value={agentForm.expertise}
                     onChange={(e) => setAgentForm({...agentForm, expertise: e.target.value})}
                     placeholder="e.g., Social media, content creation, SEO"
@@ -243,8 +247,9 @@ Stay in character and be helpful while following these guidelines.`;
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-white/90 mb-2">Special Instructions</label>
+                  <label htmlFor="agent-instructions" className="block text-sm font-medium text-white/90 mb-2">Special Instructions</label>
                   <textarea
+                    id="agent-instructions"
                     value={agentForm.instructions}
                     onChange={(e) => setAgentForm({...agentForm, instructions: e.target.value})}
                     placeholder="e.g., Always provide 3 actionable tips"
@@ -254,12 +259,12 @@ Stay in character and be helpful while following these guidelines.`;
                 </div>
 
                 <button
-                  onClick={createAgent}
+                  type="submit"
                   className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-3 rounded-xl font-medium hover:from-purple-700 hover:to-indigo-700 transition-all shadow-lg hover:shadow-xl transform hover:scale-[1.02]"
                 >
                   Create Agent
                 </button>
-              </div>
+              </form>
             </div>
           )}
 
