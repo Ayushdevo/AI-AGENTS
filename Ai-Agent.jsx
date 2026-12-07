@@ -351,7 +351,7 @@ Stay in character and be helpful while following these guidelines.`;
                       className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                     >
                       <div
-                        className={`max-w-[85%] sm:max-w-[75%] p-4 rounded-2xl ${
+                        className={`max-w-[85%] sm:max-w-[75%] whitespace-pre-wrap break-words p-4 rounded-2xl ${
                           msg.role === 'user'
                             ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg'
                             : 'bg-white/10 text-white border border-white/20 backdrop-blur-sm'
