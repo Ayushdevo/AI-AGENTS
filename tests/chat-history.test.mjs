@@ -15,3 +15,18 @@ test('long conversations keep recent complete turns within both proxy limits', (
     assert.equal(history.length, 61);
   }
 });
+
+test('rejects a single message only when the complete wire payload is too big', () => {
+  const content = '🙂'.repeat(8192);
+  const history = [{role: 'user', content}];
+  assert.equal(chatPayload('system', history).messages[0].content, content);
+  assert.throws(() => chatPayload('system', [{role:'user', content: content.repeat(2)}]), /too large/);
+});
+
+test('the retained conversation does not start with an orphaned assistant reply', () => {
+  const contents = [
+    {role: 'assistant', content: 'previous reply'},
+    {role: 'user', content: 'latest question'},
+  ];
+  assert.deepEqual(chatPayload('', contents).messages, contents.slice(1));
+});
