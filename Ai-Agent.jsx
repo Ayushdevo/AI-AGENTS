@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Bot, Plus, Trash2, MessageSquare, Settings, Send, Sparkles, X } from 'lucide-react';
+import { submitsChat } from './src/chat-composer';
 import { chatPayload } from './src/chat-history';
 import { readChatReply } from './src/chat-reply';
 import { chatFailureMessage } from './src/chat-errors';
@@ -375,14 +376,14 @@ Stay in character and be helpful while following these guidelines.`;
 
                 <div className="p-4 sm:p-6 border-t border-white/20 bg-white/5">
                   <div className="flex gap-3">
-                    <input
-                      type="text"
+                    <textarea
+                      rows={2}
                       aria-label="Message"
                       maxLength={8000}
                       value={inputMessage}
                       onChange={(e) => setInputMessage(e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.nativeEvent.isComposing) sendMessage();
+                        if (submitsChat(e)) { e.preventDefault(); sendMessage(); }
                       }}
                       placeholder="Type your message..."
                       className="flex-1 px-4 py-3 bg-white/5 border border-white/20 rounded-xl text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition"
