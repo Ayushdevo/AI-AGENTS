@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Bot, Plus, Trash2, MessageSquare, Settings, Send, Sparkles, X } from 'lucide-react';
 import { chatPayload } from './src/chat-history';
+import { readChatReply } from './src/chat-reply';
 import { chatFailureMessage } from './src/chat-errors';
 
 export default function AIAgentBuilder() {
@@ -125,11 +126,7 @@ Stay in character and be helpful while following these guidelines.`;
       const data = await response.json();
       if (request.signal.aborted) return;
       
-      const reply = Array.isArray(data?.content)
-        ? data.content.filter(part => part?.type === 'text' && typeof part.text === 'string')
-          .map(part => part.text).join('\n').trim()
-        : '';
-      if (!reply) throw new Error('Chat response is missing text');
+      const reply = readChatReply(data);
       setChatMessages([...updatedMessages, { role: 'assistant', content: reply }]);
     } catch (error) {
       const timedOut = request.signal.reason === 'timeout';
