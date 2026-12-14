@@ -17,10 +17,10 @@ test('long conversations keep recent complete turns within both proxy limits', (
 });
 
 test('rejects a single message only when the complete wire payload is too big', () => {
-  const content = '🙂'.repeat(8192);
+  const content = '🙂'.repeat(4000);
   const history = [{role: 'user', content}];
   assert.equal(chatPayload('system', history).messages[0].content, content);
-  assert.throws(() => chatPayload('system', [{role:'user', content: content.repeat(2)}]), /too large/);
+  assert.throws(() => chatPayload('s'.repeat(55000), history), /too large/);
 });
 
 test('the retained conversation does not start with an orphaned assistant reply', () => {
@@ -29,4 +29,22 @@ test('the retained conversation does not start with an orphaned assistant reply'
     {role: 'user', content: 'latest question'},
   ];
   assert.deepEqual(chatPayload('', contents).messages, contents.slice(1));
+});
+
+test('an oversized older provider reply does not break subsequent messages', () => {
+  const history = [
+    {role: 'user', content: 'please expand'},
+    {role: 'assistant', content: 'a'.repeat(8001)},
+    {role: 'user', content: 'something else'},
+    {role: 'assistant', content: 'short reply'},
+    {role: 'user', content: 'a follow-up'},
+  ];
+  assert.deepEqual(chatPayload('system', history).messages, history.slice(2));
+});
+
+test('the current draft is never silently dropped when over the per-message limit', () => {
+  const history = [{role: 'user', content: 'a'.repeat(8001)}];
+  assert.throws(() => chatPayload('', history), /8,000 characters/);
+  assert.deepEqual(chatPayload('', [{role: 'user', content: 'a'.repeat(8000)}]).messages[0].content,
+    'a'.repeat(8000));
 });

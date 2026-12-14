@@ -1,9 +1,18 @@
 // The proxy accepts 30 messages and at most 64 KiB of JSON.
 const MAX_PAYLOAD = 64 * 1024;
+const MAX_MESSAGE_LENGTH = 8000;
 
 export function chatPayload(system, history) {
   const turns = history.filter(turn => !turn.localOnly).map(({role, content}) => ({role, content}));
-  let messages = turns.slice(-29);
+  // Provider replies are displayed in full, but the proxy rejects any
+  // individual message above its character limit. Keep the contiguous tail
+  // after the most recent oversized turn rather than sending broken pairs.
+  let lastOversized = turns.length - 1;
+  while (lastOversized >= 0 && turns[lastOversized].content.length <= MAX_MESSAGE_LENGTH) lastOversized--;
+  if (lastOversized !== -1 && lastOversized === turns.length - 1) {
+    throw new Error('The current message is too large. Shorten it to 8,000 characters or fewer.');
+  }
+  let messages = turns.slice(Math.max(lastOversized + 1, turns.length - 29));
   // If the caller supplies a history with no initial user turn, drop the orphaned reply.
   while (messages[0]?.role === 'assistant') messages.shift();
   const encoder = new TextEncoder();
