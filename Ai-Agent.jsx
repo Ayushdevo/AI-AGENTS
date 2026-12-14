@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Bot, Plus, Trash2, MessageSquare, Settings, Send, Sparkles, X } from 'lucide-react';
 import { submitsChat } from './src/chat-composer';
 import { chatPayload } from './src/chat-history';
+import { editThread, openThread, removeThread } from './src/chat-threads';
 import { readChatReply } from './src/chat-reply';
 import { chatFailureMessage } from './src/chat-errors';
 
@@ -9,19 +10,24 @@ export default function AIAgentBuilder() {
   const [agents, setAgents] = useState([]);
   const [activeAgent, setActiveAgent] = useState(null);
   const [showBuilder, setShowBuilder] = useState(false);
-  const [chatMessages, setChatMessages] = useState([]);
-  const [inputMessage, setInputMessage] = useState('');
-  const [chatError, setChatError] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const activeRequest = useRef(null);
-  useEffect(() => () => activeRequest.current?.abort(), []);
+  const [threads, setThreads] = useState({});
+  const activeRequests = useRef(new Map());
+  useEffect(() => {
+    const requests = activeRequests.current;
+    return () => {
+      for (const request of requests.values()) request.abort();
+      requests.clear();
+    };
+  }, []);
 
-  const resetChatRequest = () => {
-    activeRequest.current?.abort();
-    activeRequest.current = null;
-    setIsLoading(false);
-    setInputMessage('');
-    setChatError('');
+  const activeThread = activeAgent ? threads[activeAgent.id] : undefined;
+  const chatMessages = activeThread?.messages ?? [];
+  const inputMessage = activeThread?.draft ?? '';
+  const chatError = activeThread?.error ?? '';
+  const isLoading = activeThread?.pending ?? false;
+  const updateThread = (id, edit) => setThreads(current => editThread(current, id, edit));
+  const setInputMessage = draft => {
+    if (activeAgent) updateThread(activeAgent.id, current => ({ ...current, draft }));
   };
 
   // Agent builder form state
@@ -72,36 +78,29 @@ export default function AIAgentBuilder() {
   };
 
   const deleteAgent = (id) => {
+    activeRequests.current.get(id)?.abort();
+    activeRequests.current.delete(id);
+    setThreads(current => removeThread(current, id));
     setAgents(current => current.filter(a => a.id !== id));
-    if (activeAgent?.id === id) {
-      resetChatRequest();
-      setActiveAgent(null);
-      setChatMessages([]);
-    }
+    if (activeAgent?.id === id) setActiveAgent(null);
   };
 
   const startChat = (agent) => {
     if (activeAgent?.id === agent.id) return;
-    resetChatRequest();
+    setThreads(current => openThread(current, agent));
     setActiveAgent(agent);
-    setChatMessages([{
-      role: 'assistant',
-      localOnly: true,
-      content: `Hello! I'm ${agent.name}, your ${agent.role}. ${agent.personality ? agent.personality + ' ' : ''}How can I help you today?`
-    }]);
   };
 
   const sendMessage = async () => {
-    if (!activeAgent || !inputMessage.trim() || activeRequest.current) return;
+    if (!activeAgent || !activeThread || !inputMessage.trim() || activeRequests.current.has(activeAgent.id)) return;
+    const id = activeAgent.id;
     const request = new AbortController();
-    activeRequest.current = request;
+    activeRequests.current.set(id, request);
+    const isCurrent = () => activeRequests.current.get(id) === request;
 
     const userMessage = { role: 'user', content: inputMessage };
     const updatedMessages = [...chatMessages, userMessage];
-    setChatMessages(updatedMessages);
-    setInputMessage('');
-    setChatError('');
-    setIsLoading(true);
+    updateThread(id, current => ({ ...current, messages: updatedMessages, draft: '', error: '', pending: true }));
     const timeout = setTimeout(() => request.abort('timeout'), 30_000);
 
     try {
@@ -125,24 +124,28 @@ Stay in character and be helpful while following these guidelines.`;
 
       if (!response.ok) throw new Error(chatFailureMessage(response.status));
       const data = await response.json();
-      if (request.signal.aborted) return;
+      if (request.signal.aborted) throw new Error('Request was canceled');
+      if (!isCurrent()) return;
       
       const reply = readChatReply(data);
-      setChatMessages([...updatedMessages, { role: 'assistant', content: reply }]);
+      updateThread(id, current => ({ ...current, messages: [...updatedMessages, { role: 'assistant', content: reply }] }));
     } catch (error) {
       const timedOut = request.signal.reason === 'timeout';
-      if (activeRequest.current !== request || (request.signal.aborted && !timedOut)) return;
+      if (!isCurrent() || (request.signal.aborted && !timedOut)) return;
       if (!timedOut) console.error('Error calling API:', error);
-      setChatMessages(chatMessages);
-      setInputMessage(draft => draft || inputMessage);
-      setChatError(timedOut
-        ? 'The request timed out. Try sending your message again.'
-        : error instanceof Error ? error.message : chatFailureMessage());
+      updateThread(id, current => ({
+        ...current,
+        messages: chatMessages,
+        draft: current.draft || inputMessage,
+        error: timedOut
+          ? 'The request timed out. Try sending your message again.'
+          : error instanceof Error ? error.message : chatFailureMessage(),
+      }));
     } finally {
       clearTimeout(timeout);
-      if (activeRequest.current === request) {
-        activeRequest.current = null;
-        setIsLoading(false);
+      if (isCurrent()) {
+        activeRequests.current.delete(id);
+        updateThread(id, current => ({ ...current, pending: false }));
       }
     }
   };

@@ -42,3 +42,5 @@ process to reduce accidental API spending on public deployments.
 ## Note
 
 You'll need an Anthropic API key to use the chat functionality. Get one from [Anthropic's website](https://www.anthropic.com/).
+
+Each agent keeps its own conversation and draft while this page is open. Switching agents does not erase a conversation or divert a reply to a different agent. Reloading the page or deleting an agent clears its in-tab history.
