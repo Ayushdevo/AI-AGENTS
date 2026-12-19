@@ -48,3 +48,16 @@ test('the current draft is never silently dropped when over the per-message limi
   assert.deepEqual(chatPayload('', [{role: 'user', content: 'a'.repeat(8000)}]).messages[0].content,
     'a'.repeat(8000));
 });
+
+
+test('empty or assistant-only history fails locally without sending invalid requests', () => {
+  for (const history of [[], [{role:'assistant', content:'orphaned'}]]) {
+    assert.throws(() => chatPayload('', history), /user message/);
+  }
+});
+
+test('system prompt limit matches the server contract', () => {
+  const history = [{role:'user', content:'hello'}];
+  assert.equal(chatPayload('s'.repeat(8000), history).system.length, 8000);
+  assert.throws(() => chatPayload('s'.repeat(8001), history), /system prompt/);
+});
