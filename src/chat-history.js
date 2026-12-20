@@ -6,6 +6,12 @@ export function chatPayload(system, history) {
   if (typeof system !== 'string' || system.length > MAX_MESSAGE_LENGTH) {
     throw new Error('The system prompt is too large or invalid. Use at most 8,000 characters.');
   }
+  if (!Array.isArray(history) ||
+      history.some(turn => !turn || (!turn.localOnly &&
+        (!['user', 'assistant'].includes(turn.role) ||
+          typeof turn.content !== 'string' || !turn.content.trim())))) {
+    throw new Error('Invalid chat history. Start a new conversation and try again.');
+  }
   const turns = history.filter(turn => !turn.localOnly).map(({role, content}) => ({role, content}));
   if (turns.at(-1)?.role !== 'user') {
     throw new Error('Enter a user message before sending the conversation.');

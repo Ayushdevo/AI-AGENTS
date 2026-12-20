@@ -61,3 +61,14 @@ test('system prompt limit matches the server contract', () => {
   assert.equal(chatPayload('s'.repeat(8000), history).system.length, 8000);
   assert.throws(() => chatPayload('s'.repeat(8001), history), /system prompt/);
 });
+
+
+test('invalid turns fail locally rather than reaching the provider or throwing TypeError', () => {
+  const latest = {role:'user',content:'question'};
+  for (const invalid of [null, {}, {role:'system',content:'secret'},
+    {role:'assistant',content:42}, {role:'user',content:'   '}]) {
+    assert.throws(() => chatPayload('', [invalid, latest]), /Invalid chat history/);
+  }
+  assert.throws(() => chatPayload('', null), /Invalid chat history/);
+  assert.deepEqual(chatPayload('', [{localOnly:true}, latest]).messages, [latest]);
+});
