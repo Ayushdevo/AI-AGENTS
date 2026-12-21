@@ -6,25 +6,8 @@ import { fileURLToPath } from 'node:url';
 export const app = express();
 app.use(express.json({ limit: '64kb' }));
 
-export function createLimiter(limit, windowMs) {
-  const windows = new Map();
-  return (address, now = Date.now()) => {
-    const previous = windows.get(address);
-    if (!previous || now >= previous.resetAt) {
-      if (windows.size >= 4096) {
-        for (const [key, entry] of windows) {
-          if (now >= entry.resetAt) windows.delete(key);
-        }
-      }
-      if (windows.size >= 4096 && !windows.has(address)) return false;
-      windows.set(address, { count: 1, resetAt: now + windowMs });
-      return true;
-    }
-    if (previous.count >= limit) return false;
-    previous.count += 1;
-    return true;
-  };
-}
+import { createLimiter } from './src/rate-limit.js';
+export { createLimiter } from './src/rate-limit.js';
 
 const allowChat = createLimiter(20, 60_000);
 
