@@ -7,6 +7,7 @@ export const app = express();
 app.use(express.json({ limit: '64kb' }));
 
 import { createLimiter } from './src/rate-limit.js';
+import { readChatReply } from './src/chat-reply.js';
 export { createLimiter } from './src/rate-limit.js';
 
 const allowChat = createLimiter(20, 60_000);
@@ -53,11 +54,12 @@ app.post('/api/chat', async (req, res) => {
     }
     if (!response.ok) return res.status(502).json({ error: 'Chat provider rejected the request.' });
     const payload = await response.json();
-    const reply = Array.isArray(payload?.content)
-      ? payload.content.filter(part => part?.type === 'text' && typeof part.text === 'string')
-        .map(part => part.text).join('\n').trim()
-      : '';
-    if (!reply) return res.status(502).json({ error: 'Chat provider returned no text.' });
+    let reply;
+    try {
+      reply = readChatReply(payload);
+    } catch {
+      return res.status(502).json({ error: 'Chat provider returned no text.' });
+    }
     return res.json({ content: [{ type: 'text', text: reply }] });
   } catch (error) {
     if (error?.name === 'TimeoutError') {

@@ -14,3 +14,11 @@ test('missing, nontext, and blank results all explain what the user can try', ()
     assert.throws(() => readChatReply(data), /returned no text/);
   }
 });
+
+
+test('blank text blocks do not insert blank lines between usable provider blocks', () => {
+  assert.equal(readChatReply({content: [
+    {type: 'text', text: 'one'}, {type: 'text', text: ' '},
+    {type: 'tool_use', text: 'hidden'}, {type: 'text', text: 'two'},
+  ]}), 'one\ntwo');
+});
