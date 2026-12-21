@@ -8,6 +8,7 @@ app.use(express.json({ limit: '64kb' }));
 
 import { createLimiter } from './src/rate-limit.js';
 import { readChatReply } from './src/chat-reply.js';
+import { validChatRequest } from './src/chat-request.js';
 export { createLimiter } from './src/rate-limit.js';
 
 const allowChat = createLimiter(20, 60_000);
@@ -20,13 +21,7 @@ app.post('/api/chat', async (req, res) => {
   if (!key) return res.status(503).json({ error: 'Chat server is not configured.' });
 
   const { system, messages } = req.body ?? {};
-  if (typeof system !== 'string' || system.length > 8000 ||
-      !Array.isArray(messages) || messages.length === 0 || messages.length > 30 ||
-      messages.at(-1)?.role !== 'user' ||
-      !messages.every(message => message &&
-        (message.role === 'user' || message.role === 'assistant') &&
-        typeof message.content === 'string' &&
-        message.content.trim().length > 0 && message.content.length <= 8000)) {
+  if (!validChatRequest(system, messages)) {
     return res.status(400).json({ error: 'Invalid chat history.' });
   }
   if (!allowChat(req.ip)) return res.status(429).json({ error: 'Too many chat requests. Try again shortly.' });
