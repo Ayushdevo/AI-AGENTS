@@ -1,3 +1,5 @@
+import { validChatRequest } from "./chat-request.js";
+
 // The proxy accepts 30 messages and at most 64 KiB of JSON.
 const MAX_PAYLOAD = 64 * 1024;
 const MAX_MESSAGE_LENGTH = 8000;
@@ -7,12 +9,12 @@ export function chatPayload(system, history) {
     throw new Error('The system prompt is too large or invalid. Use at most 8,000 characters.');
   }
   if (!Array.isArray(history) ||
-      history.some(turn => !turn || (!turn.localOnly &&
+      Array.from(history).some(turn => !turn || (turn.localOnly !== true &&
         (!['user', 'assistant'].includes(turn.role) ||
           typeof turn.content !== 'string' || !turn.content.trim())))) {
     throw new Error('Invalid chat history. Start a new conversation and try again.');
   }
-  const turns = history.filter(turn => !turn.localOnly).map(({role, content}) => ({role, content}));
+  const turns = history.filter(turn => turn.localOnly !== true).map(({role, content}) => ({role, content}));
   if (turns.at(-1)?.role !== 'user') {
     throw new Error('Enter a user message before sending the conversation.');
   }
@@ -34,6 +36,9 @@ export function chatPayload(system, history) {
     while (messages[0]?.role === 'assistant') messages.shift();
   }
   if (!fits()) throw new Error('The current message is too large. Shorten it and try again.');
+  if (!validChatRequest(system, messages)) {
+    throw new Error('Invalid chat history. Start a new conversation and try again.');
+  }
   return {system, messages};
 }
 
