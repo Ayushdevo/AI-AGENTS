@@ -4,7 +4,7 @@ import { submitsChat } from './src/chat-composer';
 import { chatPayload } from './src/chat-history';
 import { editThread, openThread, removeThread } from './src/chat-threads';
 import { readChatReply } from './src/chat-reply';
-import { chatFailureMessage } from './src/chat-errors';
+import { chatFailureMessage, readChatFailure } from './src/chat-errors';
 
 export default function AIAgentBuilder() {
   const [agents, setAgents] = useState([]);
@@ -122,7 +122,7 @@ Stay in character and be helpful while following these guidelines.`;
         body: JSON.stringify(chatPayload(systemPrompt, updatedMessages))
       });
 
-      if (!response.ok) throw new Error(chatFailureMessage(response.status));
+      if (!response.ok) throw new Error(await readChatFailure(response));
       const data = await response.json();
       if (request.signal.aborted) throw new Error('Request was canceled');
       if (!isCurrent()) return;

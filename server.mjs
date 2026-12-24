@@ -7,7 +7,7 @@ export const app = express();
 app.use(express.json({ limit: '64kb' }));
 
 import { createLimiter } from './src/rate-limit.js';
-import { readChatReply } from './src/chat-reply.js';
+import { chatReplyFailureCode, readChatReply } from './src/chat-reply.js';
 import { validChatRequest } from './src/chat-request.js';
 export { createLimiter } from './src/rate-limit.js';
 
@@ -52,8 +52,8 @@ app.post('/api/chat', async (req, res) => {
     let reply;
     try {
       reply = readChatReply(payload);
-    } catch {
-      return res.status(502).json({ error: 'Chat provider returned no text.' });
+    } catch (error) {
+      return res.status(502).json({ error: 'Chat provider returned an unusable reply.', code: chatReplyFailureCode(error) });
     }
     return res.json({ content: [{ type: 'text', text: reply }] });
   } catch (error) {
